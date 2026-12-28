@@ -61,6 +61,43 @@ jobs:
           mkdir -p dist
           cp -a dist/public/. dist/
 
+      - name: Add startup diagnostics for Android WebView
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("dist/index.html")
+          html = p.read_text(encoding="utf-8")
+          diagnostic = """<script>
+          (function () {
+            function show(message) {
+              var panel = document.getElementById('startup-diagnostic');
+              if (!panel) {
+                panel = document.createElement('pre');
+                panel.id = 'startup-diagnostic';
+                panel.style.cssText = 'position:fixed;inset:12px;z-index:2147483647;overflow:auto;white-space:pre-wrap;background:#181818;color:#ffb4ab;padding:18px;font:14px monospace;border:1px solid #ff6b6b;border-radius:10px';
+                (document.body || document.documentElement).appendChild(panel);
+              }
+              panel.textContent = 'Не удалось запустить интерфейс приложения\\n\\n' + String(message);
+            }
+            window.addEventListener('error', function (e) {
+              show((e.message || 'Ошибка JavaScript') + (e.filename ? '\\n' + e.filename + ':' + e.lineno : ''));
+            });
+            window.addEventListener('unhandledrejection', function (e) {
+              var r = e.reason;
+              show(r && (r.stack || r.message) || String(r || 'Неизвестная ошибка'));
+            });
+            setTimeout(function () {
+              var root = document.getElementById('root');
+              if (root && root.childElementCount === 0) show('Интерфейс не отобразился за 12 секунд. JavaScript не смонтировал приложение.');
+            }, 12000);
+          })();
+          </script>"""
+          if "startup-diagnostic" not in html:
+              html = html.replace("</head>", diagnostic + "\\n</head>")
+              p.write_text(html, encoding="utf-8")
+          PY
+
       - name: Generate Android project
         working-directory: project/VPN-Configurator-Offline-Android
         run: npx cap add android
