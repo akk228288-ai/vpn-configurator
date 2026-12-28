@@ -59,7 +59,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: source/vpn-android/app
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Build web interface
         working-directory: source/vpn-android/app
