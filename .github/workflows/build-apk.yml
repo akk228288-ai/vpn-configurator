@@ -29,6 +29,15 @@ jobs:
       - name: Extract original source project
         run: unzip -q "${{ steps.source.outputs.archive }}" -d source
 
+      - name: Inspect extracted app structure
+        run: |
+          echo "=== APP FILES ==="
+          find source/vpn-android/app -maxdepth 4 -type f | sort | head -250
+          echo "=== PACKAGE.JSON ==="
+          cat source/vpn-android/app/package.json
+          echo "=== SOURCE ENTRY CANDIDATES ==="
+          find source/vpn-android/app -maxdepth 5 -type f \\( -name "*.tsx" -o -name "*.jsx" -o -name "*.vue" -o -name "*.html" -o -name "*.css" \\) | head -150
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
