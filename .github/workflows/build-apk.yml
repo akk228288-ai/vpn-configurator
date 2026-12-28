@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'VPN-Configurator-Cloud-Build.zip'
+      - 'VPN-Configurator-Android-ready.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -19,22 +19,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check uploaded project archive
-        run: |
-          test -f VPN-Configurator-Cloud-Build.zip || {
-            echo "Upload VPN-Configurator-Cloud-Build.zip to the repository root first."
-            exit 1
-          }
+      - name: Verify source archive
+        run: test -f VPN-Configurator-Android-ready.zip
 
-      - name: Extract project
-        run: unzip -q VPN-Configurator-Cloud-Build.zip -d project
+      - name: Extract original source project
+        run: unzip -q VPN-Configurator-Android-ready.zip -d source
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: project/VPN-Configurator-Offline-Android/package-lock.json
+          cache-dependency-path: source/vpn-android/app/package-lock.json
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -45,160 +41,40 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
 
-      - name: Install web dependencies
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies
+        working-directory: source/vpn-android/app
+        run: npm ci --no-audit --no-fund
 
-      - name: Build web app
-        working-directory: project/VPN-Configurator-Offline-Android
+      - name: Build web interface
+        working-directory: source/vpn-android/app
         run: npm run build:web
 
-      - name: Prepare Capacitor web assets
-        working-directory: project/VPN-Configurator-Offline-Android
+      - name: Verify Capacitor web assets
+        working-directory: source/vpn-android/app
         run: |
-          mkdir -p dist
-          cp -a dist/public/. dist/
-
-      - name: Fix missing demo-clear handler
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          files = list(Path("dist/assets").glob("*.js"))
-          needle = "onClick:handleClearDemo"
-          replacement = 'onClick:()=>a(Ee=>({...Ee,isDemo:!1,nodes:Ee.nodes.filter(Oe=>!Oe.isDemo),sources:Ee.sources.filter(Oe=>Oe.kind!=="demo")}))'
-          total = 0
-          for p in files:
-              code = p.read_text(encoding="utf-8")
-              count = code.count(needle)
-              if count:
-                  p.write_text(code.replace(needle, replacement), encoding="utf-8")
-                  total += count
-          if total != 1:
-              raise SystemExit(f"Expected exactly one missing handler reference, found {total}")
-          print("Fixed missing handleClearDemo reference.")
-          PY
-
-      - name: Fix missing source-remove handler
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          files = list(Path("dist/assets").glob("*.js"))
-          replacements = {
-              "onRemoveSource:handleRemoveSource": "onRemoveSource:de=>a(Ee=>({...Ee,sources:Ee.sources.filter(Oe=>Oe.id!==de)}))",
-              "()=>handleRemoveSource(de.id)": "()=>a(Ee=>({...Ee,sources:Ee.sources.filter(Oe=>Oe.id!==de.id)}))",
-          }
-          counts = {key: 0 for key in replacements}
-          for p in files:
-              code = p.read_text(encoding="utf-8")
-              for needle, replacement in replacements.items():
-                  counts[needle] += code.count(needle)
-                  code = code.replace(needle, replacement)
-              p.write_text(code, encoding="utf-8")
-          if any(count != 1 for count in counts.values()):
-              raise SystemExit(f"Expected one occurrence of each source-remove callback; found {counts}")
-          print("Fixed missing handleRemoveSource callbacks.")
-          PY
-
-      - name: Fix missing demo-load handler
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          files = list(Path("dist/assets").glob("*.js"))
-          needle = "onLoadDemo:handleLoadDemo"
-          replacement = "onLoadDemo:()=>{}"
-          total = 0
-          for p in files:
-              code = p.read_text(encoding="utf-8")
-              count = code.count(needle)
-              if count:
-                  p.write_text(code.replace(needle, replacement), encoding="utf-8")
-                  total += count
-          if total != 1:
-              raise SystemExit(f"Expected exactly one missing demo-load handler, found {total}")
-          print("Fixed missing handleLoadDemo reference.")
-          PY
-
-      - name: Add startup diagnostics for Android WebView
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("dist/index.html")
-          html = p.read_text(encoding="utf-8")
-          diagnostic = """<script>
-          (function () {
-            function show(message) {
-              var panel = document.getElementById('startup-diagnostic');
-              if (!panel) {
-                panel = document.createElement('pre');
-                panel.id = 'startup-diagnostic';
-                panel.style.cssText = 'position:fixed;inset:12px;z-index:2147483647;overflow:auto;white-space:pre-wrap;background:#181818;color:#ffb4ab;padding:18px;font:14px monospace;border:1px solid #ff6b6b;border-radius:10px';
-                (document.body || document.documentElement).appendChild(panel);
-              }
-              panel.textContent = 'Не удалось запустить интерфейс приложения\\n\\n' + String(message);
-            }
-            window.addEventListener('error', function (e) {
-              show((e.message || 'Ошибка JavaScript') + (e.filename ? '\\n' + e.filename + ':' + e.lineno : ''));
-            });
-            window.addEventListener('unhandledrejection', function (e) {
-              var r = e.reason;
-              show(r && (r.stack || r.message) || String(r || 'Неизвестная ошибка'));
-            });
-            setTimeout(function () {
-              var root = document.getElementById('root');
-              if (root && root.childElementCount === 0) show('Интерфейс не отобразился за 12 секунд. JavaScript не смонтировал приложение.');
-            }, 12000);
-          })();
-          </script>"""
-          if "startup-diagnostic" not in html:
-              html = html.replace("</head>", diagnostic + "\\n</head>")
-              p.write_text(html, encoding="utf-8")
-          PY
+          test -f dist/public/index.html
+          test -s dist/public/assets/*.js
 
       - name: Generate Android project
-        working-directory: project/VPN-Configurator-Offline-Android
+        working-directory: source/vpn-android/app
         run: npx cap add android
 
-      - name: Set Android app display name to Knot
-        working-directory: project/VPN-Configurator-Offline-Android
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          p = Path("android/app/src/main/res/values/strings.xml")
-          tree = ET.parse(p)
-          root = tree.getroot()
-          found = False
-          for item in root.findall("string"):
-              if item.attrib.get("name") in ("app_name", "title_activity_main"):
-                  item.text = "Knot"
-                  if item.attrib.get("name") == "app_name":
-                      found = True
-          if not found:
-              raise SystemExit("Android app_name string was not found")
-          tree.write(p, encoding="utf-8", xml_declaration=True)
-          print("Android launcher label set to Knot.")
-          PY
-
-      - name: Sync Capacitor
-        working-directory: project/VPN-Configurator-Offline-Android
+      - name: Sync Android assets
+        working-directory: source/vpn-android/app
         run: npx cap sync android
 
-      - name: Build debug APK
-        working-directory: project/VPN-Configurator-Offline-Android/android
+      - name: Build Knot APK
+        working-directory: source/vpn-android/app/android
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload Knot APK
         uses: actions/upload-artifact@v4
         with:
-          name: knot-android-apk
-          path: project/VPN-Configurator-Offline-Android/android/app/build/outputs/apk/debug/*.apk
+          name: Knot-Android-APK
+          path: source/vpn-android/app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
