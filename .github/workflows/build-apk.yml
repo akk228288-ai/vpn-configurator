@@ -1,0 +1,76 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'VPN-Configurator-Cloud-Build.zip'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check uploaded project archive
+        run: |
+          test -f VPN-Configurator-Cloud-Build.zip || {
+            echo "Upload VPN-Configurator-Cloud-Build.zip to the repository root first."
+            exit 1
+          }
+
+      - name: Extract project
+        run: unzip -q VPN-Configurator-Cloud-Build.zip -d project
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: project/VPN-Configurator-Offline-Android/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: npm ci
+
+      - name: Build web app
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: npm run build:web
+
+      - name: Generate Android project
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: project/VPN-Configurator-Offline-Android/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vpn-configurator-debug-apk
+          path: project/VPN-Configurator-Offline-Android/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
