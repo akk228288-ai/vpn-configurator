@@ -7,7 +7,6 @@ on:
     paths:
       - 'VPN-Configurator-Android-ready*.zip'
       - '.github/workflows/build-apk.yml'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
