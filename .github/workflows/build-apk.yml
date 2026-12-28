@@ -81,6 +81,28 @@ jobs:
           print("Fixed missing handleClearDemo reference.")
           PY
 
+      - name: Fix missing source-remove handler
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path("dist/assets").glob("*.js"))
+          replacements = {
+              "onRemoveSource:handleRemoveSource": "onRemoveSource:de=>a(Ee=>({...Ee,sources:Ee.sources.filter(Oe=>Oe.id!==de)}))",
+              "()=>handleRemoveSource(de.id)": "()=>a(Ee=>({...Ee,sources:Ee.sources.filter(Oe=>Oe.id!==de.id)}))",
+          }
+          counts = {key: 0 for key in replacements}
+          for p in files:
+              code = p.read_text(encoding="utf-8")
+              for needle, replacement in replacements.items():
+                  counts[needle] += code.count(needle)
+                  code = code.replace(needle, replacement)
+              p.write_text(code, encoding="utf-8")
+          if any(count != 1 for count in counts.values()):
+              raise SystemExit(f"Expected one occurrence of each source-remove callback; found {counts}")
+          print("Fixed missing handleRemoveSource callbacks.")
+          PY
+
       - name: Add startup diagnostics for Android WebView
         working-directory: project/VPN-Configurator-Offline-Android
         run: |
