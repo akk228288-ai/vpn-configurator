@@ -47,7 +47,7 @@ jobs:
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          SDKMANAGER="$(find /usr/local/lib/android /opt -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          SDKMANAGER="$(find /usr/local/lib/android/sdk/cmdline-tools /usr/lib/android-sdk/cmdline-tools -type f -name sdkmanager 2>/dev/null | head -n 1)"
           if [ -z "$SDKMANAGER" ]; then
             echo "Android SDK command-line tools (sdkmanager) were not found on this runner."
             echo "ANDROID_HOME=$ANDROID_HOME"
