@@ -7,6 +7,7 @@ on:
     paths:
       - 'VPN-Configurator-Android-ready*.zip'
       - '.github/workflows/build-apk.yml'
+      - 'overlays/**'
 
 permissions:
   contents: read
@@ -29,7 +30,12 @@ jobs:
       - name: Extract original source project
         run: unzip -q "${{ steps.source.outputs.archive }}" -d source
 
-      - name: Apply Knot visual refresh and QR import\n        run: |\n          python3 overlays/patch-knot.py\n          cp overlays/QrImageImport.tsx source/vpn-android/app/src/components/QrImageImport.tsx\n\n      - name: Inspect extracted app structure
+      - name: Apply Knot visual refresh and QR import
+        run: |
+          python3 overlays/patch-knot.py
+          npm install jsqr @types/jsqr --save --no-audit --no-fund
+
+      - name: Inspect extracted app structure
         run: |
           APP="source/vpn-android/app"
           echo "=== APP FILES ==="
