@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Knot APK
 
 on:
   workflow_dispatch:
@@ -103,6 +103,26 @@ jobs:
           print("Fixed missing handleRemoveSource callbacks.")
           PY
 
+      - name: Fix missing demo-load handler
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path("dist/assets").glob("*.js"))
+          needle = "onLoadDemo:handleLoadDemo"
+          replacement = "onLoadDemo:()=>{}"
+          total = 0
+          for p in files:
+              code = p.read_text(encoding="utf-8")
+              count = code.count(needle)
+              if count:
+                  p.write_text(code.replace(needle, replacement), encoding="utf-8")
+                  total += count
+          if total != 1:
+              raise SystemExit(f"Expected exactly one missing demo-load handler, found {total}")
+          print("Fixed missing handleLoadDemo reference.")
+          PY
+
       - name: Add startup diagnostics for Android WebView
         working-directory: project/VPN-Configurator-Offline-Android
         run: |
@@ -144,6 +164,27 @@ jobs:
         working-directory: project/VPN-Configurator-Offline-Android
         run: npx cap add android
 
+      - name: Set Android app display name to Knot
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p = Path("android/app/src/main/res/values/strings.xml")
+          tree = ET.parse(p)
+          root = tree.getroot()
+          found = False
+          for item in root.findall("string"):
+              if item.attrib.get("name") in ("app_name", "title_activity_main"):
+                  item.text = "Knot"
+                  if item.attrib.get("name") == "app_name":
+                      found = True
+          if not found:
+              raise SystemExit("Android app_name string was not found")
+          tree.write(p, encoding="utf-8", xml_declaration=True)
+          print("Android launcher label set to Knot.")
+          PY
+
       - name: Sync Capacitor
         working-directory: project/VPN-Configurator-Offline-Android
         run: npx cap sync android
@@ -157,7 +198,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: vpn-configurator-debug-apk
+          name: knot-android-apk
           path: project/VPN-Configurator-Offline-Android/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
