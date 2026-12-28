@@ -61,6 +61,26 @@ jobs:
           mkdir -p dist
           cp -a dist/public/. dist/
 
+      - name: Fix missing demo-clear handler
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path("dist/assets").glob("*.js"))
+          needle = "onClick:handleClearDemo"
+          replacement = 'onClick:()=>a(Ee=>({...Ee,isDemo:!1,nodes:Ee.nodes.filter(Oe=>!Oe.isDemo),sources:Ee.sources.filter(Oe=>Oe.kind!=="demo")}))'
+          total = 0
+          for p in files:
+              code = p.read_text(encoding="utf-8")
+              count = code.count(needle)
+              if count:
+                  p.write_text(code.replace(needle, replacement), encoding="utf-8")
+                  total += count
+          if total != 1:
+              raise SystemExit(f"Expected exactly one missing handler reference, found {total}")
+          print("Fixed missing handleClearDemo reference.")
+          PY
+
       - name: Add startup diagnostics for Android WebView
         working-directory: project/VPN-Configurator-Offline-Android
         run: |
