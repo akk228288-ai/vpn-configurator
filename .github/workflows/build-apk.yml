@@ -33,7 +33,7 @@ jobs:
       - name: Apply Knot visual refresh and QR import
         run: |
           python3 overlays/patch-knot.py
-          npm --prefix source/vpn-android/app install jsqr @types/jsqr --save --no-audit --no-fund
+          npm --prefix source/vpn-android/app install jsqr --save --no-audit --no-fund
 
       - name: Inspect extracted app structure
         run: |
