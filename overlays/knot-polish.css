@@ -1,0 +1,50 @@
+/* Refined Knot visual system */
+:root {
+  --ui-bg: #0b1014;
+  --ui-surface: #121a20;
+  --ui-elevated: #1a252d;
+  --ui-text: #edf5f5;
+  --ui-muted: #93a6aa;
+  --ui-accent: #65e0c1;
+  --ui-accent-ink: #06231c;
+  --ui-radius: 18px;
+  --line: rgba(195,225,225,.10);
+  --line-strong: rgba(195,225,225,.18);
+  --accent-soft: rgba(101,224,193,.12);
+}
+body { background: radial-gradient(ellipse at 50% -18%, rgba(52,127,116,.19), transparent 46%), var(--ui-bg); }
+.app-shell { max-width: 100%; }
+.topbar { min-height: 76px; padding: 14px clamp(16px,3vw,34px); border-top: 0; border-bottom: 1px solid var(--line); background: rgba(10,16,20,.84); }
+.brand-mark { width: 42px; height: 42px; }
+.brand-name { font-size: 23px; }
+.brand-sub { letter-spacing: .16em; }
+.k-btn { min-height: 44px; border-radius: 13px; transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.k-btn-primary { box-shadow: 0 7px 24px rgba(101,224,193,.16); }
+.k-btn-primary:hover:not(:disabled) { box-shadow: 0 10px 30px rgba(101,224,193,.23); transform: translateY(-1px); }
+.panel, .section-block > .panel, .server-row, .empty-state, .info-box {
+  border-radius: 18px;
+  border-color: var(--line);
+  background: linear-gradient(145deg, rgba(24,36,43,.96), rgba(15,23,29,.96));
+  box-shadow: 0 12px 36px rgba(0,0,0,.13);
+}
+.k-textarea, .k-input, .k-select { border-radius: 13px; background: rgba(7,13,17,.62); border-color: var(--line-strong); }
+.k-textarea:focus, .k-input:focus, .k-select:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+.tag { border-radius: 999px; padding: 5px 10px; background: rgba(255,255,255,.045); border: 1px solid var(--line); }
+.server-row { padding: 14px; margin-bottom: 9px; transition: border-color .18s ease, transform .18s ease; }
+.server-row:hover { border-color: rgba(101,224,193,.34); transform: translateY(-1px); }
+.segmented { border-radius: 14px; background: rgba(5,11,15,.55); }
+.segmented button { border-radius: 11px; }
+.section-title { letter-spacing: -.025em; }
+.section-desc { color: var(--ui-muted); }
+.knot-qr-import { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin: 0 0 14px; }
+.knot-qr-hint { display:inline-flex; align-items:center; gap:6px; color:var(--ui-muted); font-size:12px; }
+.knot-qr-error { flex-basis:100%; color:#ff9b9b; font-size:12px; }
+@keyframes knot-rise { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+.section-block { animation: knot-rise .28s ease both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+@media (max-width: 680px) {
+  .topbar { padding: 12px 14px; }
+  .brand-name { font-size: 20px; }
+  .k-btn { min-height: 42px; }
+  .knot-qr-import { align-items:flex-start; flex-direction:column; }
+}
