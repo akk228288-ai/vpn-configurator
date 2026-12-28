@@ -55,6 +55,12 @@ jobs:
         working-directory: project/VPN-Configurator-Offline-Android
         run: npm run build:web
 
+      - name: Prepare Capacitor web assets
+        working-directory: project/VPN-Configurator-Offline-Android
+        run: |
+          mkdir -p dist
+          cp -a dist/public/. dist/
+
       - name: Generate Android project
         working-directory: project/VPN-Configurator-Offline-Android
         run: npx cap add android
