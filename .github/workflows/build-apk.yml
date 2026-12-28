@@ -31,12 +31,15 @@ jobs:
 
       - name: Inspect extracted app structure
         run: |
+          APP="source/vpn-android/app"
           echo "=== APP FILES ==="
-          find source/vpn-android/app -maxdepth 4 -type f | sort | head -250
+          find "$APP" -maxdepth 3 -type f | sort | head -250
           echo "=== PACKAGE.JSON ==="
-          cat source/vpn-android/app/package.json
-          echo "=== SOURCE ENTRY CANDIDATES ==="
-          find source/vpn-android/app -maxdepth 5 -type f \\( -name "*.tsx" -o -name "*.jsx" -o -name "*.vue" -o -name "*.html" -o -name "*.css" \\) | head -150
+          cat "$APP/package.json"
+          for FILE in src/App.tsx src/App.css src/index.css src/pages/Home.tsx src/lib/vpn.ts src/lib/storage.ts src/components/tabs/ImportTab.tsx src/components/tabs/ServersTab.tsx capacitor.config.ts; do
+            echo "=== $FILE ==="
+            if [ -f "$APP/$FILE" ]; then sed -n '1,260p' "$APP/$FILE"; else echo "MISSING"; fi
+          done
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
