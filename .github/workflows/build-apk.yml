@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'VPN-Configurator-Android-ready.zip'
+      - 'VPN-Configurator-Android-ready*.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -19,11 +19,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify source archive
-        run: test -f VPN-Configurator-Android-ready.zip
+      - name: Locate uploaded source archive
+        id: source
+        run: |
+          ARCHIVE="$(find . -maxdepth 1 -type f -name 'VPN-Configurator-Android-ready*.zip' | head -n 1)"
+          test -n "$ARCHIVE"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
 
       - name: Extract original source project
-        run: unzip -q VPN-Configurator-Android-ready.zip -d source
+        run: unzip -q "${{ steps.source.outputs.archive }}" -d source
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
