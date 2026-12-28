@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-app = Path("source/vpn-android/app")
+app = Path("source/vpn-android/app")\ncomponent_src = Path("overlays/QrImageImport.tsx")\ncomponent_dst = app / "src/components/QrImageImport.tsx"\ncomponent_dst.parent.mkdir(parents=True, exist_ok=True)\ncomponent_dst.write_text(component_src.read_text(encoding="utf-8"), encoding="utf-8")
 imp = app / "src/components/tabs/ImportTab.tsx"
 src = imp.read_text(encoding="utf-8")
 if 'from "@/components/QrImageImport"' not in src:
